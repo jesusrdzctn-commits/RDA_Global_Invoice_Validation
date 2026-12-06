@@ -1,5 +1,5 @@
 """Validación Factura Global — entry point. Without arguments it opens the GUI wired to the controller; with
-arguments it is the command line (corrida_completa.py):  ValidacionFacturaGlobal.exe --corrida-completa --fecha 03.11.2026
+arguments it is the CLI runner (cli_runner.py):  ValidacionFacturaGlobal.exe --corrida-completa --fecha 03.11.2026
 """
 
 import sys
@@ -24,7 +24,7 @@ def activar_dpi_alto():
 def abrir_interfaz():
     """The window. Tk, the GUI and the controller are imported HERE so the command line never loads them."""
     import tkinter as tk
-    from interfaz_GUI import ValidacionFacturaGUI
+    from GUI_frontend import ValidacionFacturaGUI
     from controller import ValidacionFacturaController
 
     activar_dpi_alto()
@@ -40,7 +40,7 @@ def main(argv=None):
     that a scheduled task would wait on forever); none means the GUI."""
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv:
-        from corrida_completa import ejecutar_linea_de_comandos
+        from cli_runner import ejecutar_linea_de_comandos
         return ejecutar_linea_de_comandos(argv)
     return abrir_interfaz()
 

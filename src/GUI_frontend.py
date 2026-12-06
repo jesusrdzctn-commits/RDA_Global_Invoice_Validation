@@ -5,7 +5,7 @@ A slate side rail on the left holds the period of the run and the progress of th
 area holds one card per phase and a status strip whose bar fills while a process runs. Colour carries meaning (green done, amber warnings, red error), never decoration.
 
 The controller wires the on_* callbacks and reports the rail with marcar_paso(). `python
-interfaz_GUI.py` opens the window on its own. This module imports no SAP dependencies on purpose
+GUI_frontend.py` opens the window on its own. This module imports no SAP dependencies on purpose
 (a test enforces it).
 """
 
@@ -548,10 +548,9 @@ class ValidacionFacturaGUI:
     # Window geometry
     # ------------------------------------------------------------------
     def _igualar_columna_izquierda(self):
-        """The 'Archivos que se generarán' box and the 'Consolidación en Excel' card get exactly the same
-        width: the largest that either needs. The file names change with the period (a range is longer than
-        a day; a day number has no leading zero), so the box is measured with the LONGEST names of both
-        modes: nothing moves when the mode or the dates change."""
+        """Forces the file-preview box and the Consolidación card to share the same width.
+        Measures with the longest possible file names (range mode + no leading-zero day) so the
+        layout never shifts when the user changes dates or mode."""
         px = self._px
         necesario = 0
         for modo in ("single", "range"):
@@ -953,12 +952,9 @@ class ValidacionFacturaGUI:
     # Steps of the process (the controller reports them)
     # ------------------------------------------------------------------
     def marcar_paso(self, paso, estado):
-        """
-        Set the state of one step of the rail: paso in ('descarga', 'consolidacion'), estado in
-        ('pendiente', 'en_curso', 'listo', 'parcial', 'error'). A step that
-        starts resets the bar; one that ends fills it (green done, amber with warnings, red on error).
-        Main thread only: it touches Tk.
-        """
+        """Update one rail step: paso ∈ {'descarga','consolidacion'}, estado ∈ ESTADOS.
+        Starting a step resets the bar; finishing fills it (green/amber/red).
+        Must be called from the main thread."""
         if paso not in self._estado_paso:
             raise ValueError(f"Paso desconocido: {paso!r}")
         if estado not in ESTADOS or estado == "siguiente":
@@ -1326,13 +1322,9 @@ class ValidacionFacturaGUI:
     _COLOR_TONO = {"ok": Paleta.verde, "error": Paleta.rojo, "aviso": Paleta.ambar, "trabajando": Paleta.acento}
 
     def set_status(self, message):
-        """
-        Show a progress / result line. The colour of the dot follows the leading symbol of the message
-        (✅ green, ❌ red, ⚠ amber, anything else teal). While a step runs every NEW message (a clock that
-        only ticks does not count) also advances the bar a fraction of what is left: it never reaches the
-        end by itself, since the length of a step is not known and the steps run on the UI thread, where a
-        timer-driven animation would freeze.
-        """
+        """Display a status line; dot colour follows the leading emoji (✅ green, ❌ red, ⚠ amber).
+        Each new message nudges the progress bar forward (asymptotic — bar never self-completes)
+        since step duration is unknown and the UI thread can't run a timer animation."""
         self.status_var.set(message)
         self._tono = self._tono_de(message)
         self._pintar_punto(self._COLOR_TONO[self._tono])

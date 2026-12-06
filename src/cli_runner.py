@@ -314,12 +314,9 @@ def abrir_bitacora(carpeta, ahora):
 
 
 def conectar_consola():
-    """→ (stdout, stderr) this process can show text on; None where it has none.
-
-    A --windowed .exe starts with sys.stdout / sys.stderr = None. On Windows we attach to the console of
-    the parent process (cmd, PowerShell) if it has one and write to it as UTF-16 (the console of
-    `open("CONOUT$")`), so the accents and the emojis come out right whatever the code page. Started by the
-    Task Scheduler or a shortcut there is no parent console: both stay None and the log file is all there is."""
+    """→ (stdout, stderr) streams this process can write to; None where there is no console.
+    Attaches to the parent console (cmd/PowerShell) if present; Task Scheduler runs have no console
+    so both stay None and the log file is the only record."""
     salida, errores = sys.stdout, sys.stderr
     if (salida is None or errores is None) and sys.platform == "win32":
         try:
@@ -341,10 +338,9 @@ _mutex_abierto = None          # the handle must stay alive as long as the run d
 
 
 def adquirir_unica_corrida():
-    """True if this process is the only full run of the Windows session (a named mutex; it is released
-    when the process ends, even if it crashes). False if another one holds it. Where the mutex cannot be
-    created (not Windows, or an odd failure of the API) the run goes on: it returns True, since refusing to
-    run over a guard that cannot even be built would block every run for nothing."""
+    """True when this process acquired the single-run mutex (released on exit, even on crash).
+    False when another run already holds it. Returns True on non-Windows or if the mutex API
+    fails — a broken guard should not block legitimate runs."""
     global _mutex_abierto
     if sys.platform != "win32":
         return True

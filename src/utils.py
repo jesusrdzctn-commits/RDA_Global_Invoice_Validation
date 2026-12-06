@@ -245,10 +245,9 @@ _NOMBRES_1A_CORRIDA = {
 
 
 def nombre_archivo_transaccion(clave, fecha=None, desde=None, hasta=None):
-    """File name of the transaction `clave` ('gallo', 'monivoi', 'vbrl', 'fb03' or any key of
-    ARCHIVOS_SEGUNDA_CORRIDA) for ONE day (`fecha`) or a range (`desde` and `hasta`), exactly the one the
-    GUI shows: ('vbrk', fecha='03.11.2026') -> 'VBRK_3_nov_26.csv'. ValueError: unknown key, a bad or missing
-    date, or both a day and a range."""
+    """File name for transaction `clave` on ONE day (`fecha`) or a range (`desde`/`hasta`).
+    Example: ('vbrk', fecha='03.11.2026') → 'VBRK_3_nov_26.csv'.
+    ValueError: unknown key, missing/conflicting date args."""
     if fecha is not None and (desde is not None or hasta is not None):
         raise ValueError("Indica un día (fecha) o un rango (desde y hasta), no los dos.")
     if fecha is None and (desde is None or hasta is None):

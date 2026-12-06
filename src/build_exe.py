@@ -16,7 +16,7 @@ MODO_BUILD = "--onedir"
 ICONO = os.path.join("assets", "logo_vfg.ico")
 
 # Files read at run time (window icon + rail logo), bundled next to the code with --add-data.
-# Keep the PNG sizes in sync with LOGO_TAMANOS in interfaz_GUI.py and the datas of the .spec.
+# Keep the PNG sizes in sync with LOGO_TAMANOS in GUI_frontend.py and the datas of the .spec.
 RECURSOS = [ICONO] + [os.path.join("assets", f"logo_vfg_{px}.png") for px in (56, 72, 88, 112)]
 
 # Heavy libraries the app never imports (they sneak in from a non-clean environment).
@@ -133,11 +133,11 @@ def check_source_files():
     """Check that every required source file exists."""
     archivos_requeridos = [
         "main.py",
-        "interfaz_GUI.py",
+        "GUI_frontend.py",
         "controller.py",
-        "corrida_completa.py",
-        "Descargas_SAP.py",
-        "Consolidacion.py",
+        "cli_runner.py",
+        "sap_downloads.py",
+        "consolidation.py",
         "utils.py",
         *RECURSOS,
     ]

@@ -1,5 +1,5 @@
-"""Validación Factura Global — controller: glue between the GUI (interfaz_GUI.py), the SAP
-downloads (Descargas_SAP.py) and the consolidation (Consolidacion.py).
+"""Validación Factura Global — controller: glue between the GUI (GUI_frontend.py), the SAP
+downloads (sap_downloads.py) and the consolidation (consolidation.py).
 
 The main download button runs EVERYTHING in one go. 1st run: Gallo, Monivoi, VBRL and FB03 one after
 another (default) or, with the GUI checkbox, IN PARALLEL by passes: Gallo ‖ Monivoi, then VBRL ‖ FB03
@@ -12,7 +12,7 @@ pass 1; Monivoi 2nd run the 'List.fact.' lists of the VBRL 2nd run). The one con
 builds the whole workbook, 'Diferencias' and 'Agrupadores' included.
 
 The "Corrida completa" button does both steps in a row (download, then consolidation of what THIS run
-downloaded) and so does the command line (`--corrida-completa`, see corrida_completa.py). Both call the same
+downloaded) and so does the command line (`--corrida-completa`, see cli_runner.py). Both call the same
 dialog-free engines (`_correr_corrida_completa`); only the buttons' wrappers show message boxes.
 """
 
@@ -24,13 +24,13 @@ from tkinter import messagebox, filedialog
 
 import pandas as pd
 
-from Descargas_SAP import (
+from sap_downloads import (
     Gallo_FAGLL03, Monivoi_ZLMXCOM, VentaEIAP_FAGLL03, VentaDSD_FAGLL03,
     VBRL_ZSE16, FB03_Documentos, DescargaPorRevisarError,
     VBRP_ZSE16, VBRK_ZSE16, VBRL2_ZSE16, KNVP_ZSE16, BKPF_ZSE16, KNA1_ZSE16, Monivoi2_ZLMXCOM,
     Archivos, Excel, Paralelo, MAX_VENTANAS_SAP,
 )
-from Consolidacion import (
+from consolidation import (
     consolidar_gallo_monivoi, consolidar_venta_dsd, consolidar_venta_eiap, leer_documentos_monivoi,
     leer_documentos_gallo_fb03, leer_solicitantes_vbrk, calcular_listas_segunda_corrida,
     leer_listas_vbrl2, EtapaDocumentosFB03,
@@ -187,11 +187,9 @@ class ValidacionFacturaController:
         )
 
     def _planear_descarga_todos(self):
-        """What the main download needs, read ONCE: Tk may only be touched by its own thread and the GUI can
-        be edited while SAP works, so the run is configured from this plan and never from the GUI again.
-        → (plan, problema). `problema` (text for the user: two transactions that would write the same file)
-        comes with `plan` None. A wrong dependency between transactions is a programming error: ValueError.
-        plan: base (Gallo's config), configs1, txs1, txs2, pasadas2, paralelo, n_ventanas1, n_ventanas2."""
+        """Snapshot the full download plan from GUI state once (GUI is Tk-bound; never re-read during the run).
+        → (plan, problema). Non-None `problema` means two transactions would write the same file; plan is None.
+        plan keys: base, configs1, txs1/2, pasadas2, paralelo, n_ventanas1/2."""
         txs1 = [self._TX_POR_CLAVE[clave] for clave, _ in CORRIDAS_DESCARGA[1]]
         pasadas2 = self._txs_segunda_corrida()
         txs2 = [tx for pasada in pasadas2 for tx in pasada]
@@ -239,11 +237,9 @@ class ValidacionFacturaController:
         return orden, consultas
 
     def execute_download_todos(self):
-        """Main download button: EVERYTHING in one run, with ONE confirmation and ONE summary. The 1st run
-        (Gallo, Monivoi, VBRL, FB03) goes first; the lists the 2nd run asks SAP for are then computed IN
-        MEMORY from its files (calcular_listas_segunda_corrida) and the 2nd run (PASADAS_2DA) follows with
-        them. The GUI checkbox decides HOW each run goes: one after another or in parallel by passes. The
-        2nd run is skipped, saying so, when the 1st one did not leave what its lists come from."""
+        """'Descargar todo' button: 1st run (Gallo/Monivoi/VBRL/FB03), 2nd-run lists computed in memory,
+        then 2nd run (PASADAS_2DA). Sequential or parallel per the GUI checkbox.
+        2nd run is skipped when the 1st run did not produce its required input files."""
         if self._ocupado:
             return
         if not self.gui.validate_dates():
@@ -298,11 +294,9 @@ class ValidacionFacturaController:
                 self.gui.set_status("✓ Listo para comenzar")
 
     def _ejecutar_descarga_todos(self, plan, salida):
-        """The main download itself, with NO dialogs (the 'Descargar todo' and 'Corrida completa' buttons and the
-        command line share it): 1st run, the lists of the 2nd computed from its files, 2nd run. Marks the rail
-        and the status. Fills `salida` AS IT GOES (so a caller that catches an unexpected error still has the
-        lines of what ran): resumen (lines), then todo_ok, listas (None: the 2nd run did not run), total
-        (seconds), estado_final, configs1, configs2 (None without a 2nd run), resultados1, resultados2."""
+        """Core download (shared by 'Descargar todo', 'Corrida completa', and CLI): 1st run → compute 2nd-run
+        lists in memory → 2nd run. Fills `salida` incrementally (partial results survive an unexpected error).
+        salida keys: resumen, todo_ok, listas, total, estado_final, configs1/2, resultados1/2."""
         base, txs1, txs2, pasadas2 = plan["base"], plan["txs1"], plan["txs2"], plan["pasadas2"]
         configs1 = plan["configs1"]
         self._marcar_paso("descarga", "en_curso")
@@ -347,10 +341,9 @@ class ValidacionFacturaController:
         return bool(usar_paralelo()) if callable(usar_paralelo) else False
 
     def _marcar_paso(self, paso, estado):
-        """Report the state of a step of the process to the GUI's progress rail ('descarga',
-        'consolidacion' x 'en_curso', 'listo', 'parcial', 'error'). `paso` None (a single-transaction
-        download) and a GUI without `marcar_paso` (older GUI, test doubles) are skipped. Main thread
-        only: it touches Tk."""
+        """Update a step on the GUI's progress rail ('descarga'/'consolidacion' × 'en_curso'/'listo'/'parcial'/'error').
+        No-ops when `paso` is None (single-transaction run) or the GUI lacks `marcar_paso` (test doubles).
+        Must run on the main thread — touches Tk."""
         marcar = getattr(self.gui, "marcar_paso", None)
         if paso is not None and callable(marcar):
             marcar(paso, estado)
@@ -401,10 +394,9 @@ class ValidacionFacturaController:
         return lineas
 
     def _listas_segunda(self, configs, resultados):
-        """The lists of the 2nd run, computed IN MEMORY from the files the 1st run just left → (listas, avisos).
-        Only files THIS run wrote count (`resultados`): an older file of a failed download is never used. Gallo
-        and VBRL are required (`listas` None, `avisos` saying why); without FB03 the lists come from the
-        Facturas table only (an aviso). Never raises: the 1st run's summary must survive."""
+        """Compute 2nd-run lists in memory from 1st-run output → (listas, avisos).
+        Only files written by THIS run count; stale files from a prior failed download are ignored.
+        Gallo+VBRL required (else listas=None); FB03 absence falls back to Facturas-only. Never raises."""
         rutas = {clave: os.path.join(c["input_path"], c["filename"]) for clave, c in configs.items()}
 
         def dejado(clave):
@@ -854,11 +846,9 @@ class ValidacionFacturaController:
     _TOLERANCIA_ANTIGUEDAD = 2
 
     def execute_consolidacion(self):
-        """Main consolidation button: ONE workbook with everything — Gallo, Monivoi, VBRL, FB03 and the 2nd
-        run's sheets, 'Diferencias' and 'Agrupadores' — offering to pick by hand a file that is not where it
-        is expected. With NEITHER Gallo nor Monivoi in the folder (only the sales buttons were used) it
-        consolidates the sales alone. The VBRL is NOT optional: 'Diferencias' lists the #N/A rows of the
-        tables it feeds. A missing Monitoreo_2 is not asked for (VBRL_2 had no lists either): blank tab."""
+        """'Consolidar' button: builds one workbook (Gallo/Monivoi/VBRL/FB03 + 2nd-run sheets + Diferencias/Agrupadores).
+        Prompts the user for any missing expected file. Sales-only mode when neither Gallo nor Monivoi is present.
+        VBRL is required (drives Diferencias); missing Monitoreo_2 → blank tab, no prompt."""
         if self._ocupado:
             return
         if not self.gui.validate_dates():
@@ -998,10 +988,9 @@ class ValidacionFacturaController:
 
     def _consolidar_archivos(self, ruta_gallo, ruta_monivoi, ruta_vbrl, ruta_fb03, rutas_segunda,
                              ruta_output, nombre_salida):
-        """The consolidation itself, with NO dialogs (the 'Consolidar' button and the full run share it): marks
-        the rail, shows the status and → (resumen, texto, con_avisos). Whatever the consolidator raises
-        (FileNotFoundError / ValueError: the files are wrong; anything else: a bug) is raised again AFTER the
-        step is marked as an error, for the caller to say it."""
+        """Core consolidation (shared by 'Consolidar' button and full run): marks the rail, updates status,
+        → (resumen, texto, con_avisos). Re-raises any exception (FileNotFoundError/ValueError: bad files;
+        anything else: a bug) after marking the step as error so the caller can report it."""
         self._marcar_paso("consolidacion", "en_curso")
         try:
             resumen = consolidar_gallo_monivoi(
@@ -1045,10 +1034,9 @@ class ValidacionFacturaController:
         return plan, None
 
     def _archivos_de_esta_corrida(self, salida):
-        """The files the consolidation of the full run reads, ONLY those THIS run left (the state of each
-        download says so: an older file of a failed download is never used) → (rutas, faltan). `rutas`:
-        {clave: path, or None for an optional one that is missing}; `faltan`: the names of the required
-        transactions that left no usable file."""
+        """Files available for consolidation, restricted to those THIS run produced → (rutas, faltan).
+        rutas: {clave: path | None} (None for optional transactions not downloaded this run).
+        faltan: required transaction keys that left no usable file."""
         configs = {**salida["configs1"], **(salida["configs2"] or {})}
         resultados = {**salida["resultados1"], **salida["resultados2"]}
         rutas, faltan = {}, []
@@ -1095,10 +1083,9 @@ class ValidacionFacturaController:
         return cons
 
     def _correr_corrida_completa(self, plan, salida):
-        """Both steps of the workflow in a row, with NO dialogs: `_ejecutar_descarga_todos`, then the
-        consolidation of the files that download left. Fills `salida` (see the download's) plus: consolidacion,
-        total_corrida (seconds), estado ('completa' | 'avisos' | 'incompleta') and estado_final (the status
-        line). An unexpected error in the DOWNLOAD propagates (`_corrida_completa_protegida` catches it)."""
+        """Full run without dialogs: download (`_ejecutar_descarga_todos`) then consolidation.
+        Adds to salida: consolidacion, total_corrida (s), estado ('completa'|'avisos'|'incompleta'), estado_final.
+        An unexpected download error propagates up to `_corrida_completa_protegida`."""
         inicio = time.time()
         salida["paso"] = "descarga"
         self._ejecutar_descarga_todos(plan, salida)

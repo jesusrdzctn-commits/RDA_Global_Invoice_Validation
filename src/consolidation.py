@@ -1778,7 +1778,7 @@ class EtapaVBRL:
 
     HOJA_VBRL = "VBRL"
 
-    # 1-based D, E read by the lookups; keep in step with Descargas_SAP.VBRL (0-based).
+    # 1-based D, E read by the lookups; keep in step with sap_downloads.VBRL (0-based).
     COL_FACTURA = 4
     COL_IMPORTE = 5
 
@@ -2199,7 +2199,7 @@ class EtapaTDReferencias:
         celda.comment = comentario
 
 
-# === Stage: FB (FB03) — Nº documento → Clave de referencia, for the credit notes and PEP vouchers ===
+# === Stage: FB (FB03) — Document No. → Reference Key, for the credit notes and PEP vouchers ===
 class EtapaFB:
     """The 'FB' sheet (FB03): for each credit note / PEP voucher document, the 'Clave de referencia' of its
     invoice ('C' + digits, as VBRL carries it). EtapaTDNotasPEP reads it BY POSITION: FB!C:C (document, a
@@ -2855,7 +2855,7 @@ class EtapaValidacionDoc:
         ws.freeze_panes = "A2"
 
 
-# === Stage: the 'TD' semáforo — Monitor / Contabilidad / Diferencias, one per block ===
+# === Stage: the 'TD' traffic-light indicator — Monitor / Contabilidad / Diferencias, one per block ===
 class EtapaSemaforoTD:
     """Traffic lights at the top of 'TD' (rows 1-3, beside 'Monitor' / 'Contabilidad' / 'Diferencias'): per
     block three LIVE ROUND(…,2) formulas that must be 0. Facturas, Grand Total row r: Monitor
@@ -3259,10 +3259,9 @@ class EtapaHojasSegundaCorrida:
         return {"encabezados": encabezados, "filas": filas, "posiciones": posiciones}
 
     def preparar(self):
-        """Read and check the six files (BEFORE the big work: a wrong layout stops the run now; an OPCIONALES
-        one that has no file is an empty sheet with a warning) and build
-        the sheets' content and the lookup mirrors. Returns {clave: {hoja, encabezados, filas, posiciones,
-        sin_datos}, 'avisos': [...]}. FileNotFoundError / ValueError as the readers raise them."""
+        """Read and validate all six input files before any heavy work starts (bad layout fails fast;
+        missing OPCIONALES file → empty sheet + warning). Builds sheet content and lookup mirrors.
+        Returns {clave: {hoja, encabezados, filas, posiciones, sin_datos}, 'avisos': [...]}."""
         resultado = {}
         avisos = []
         for hoja in self.HOJAS:
@@ -3600,13 +3599,10 @@ class EtapaMonitor2:
 
 # === Stage: 'Diferencias' — the stakeholder's final analysis tab ===
 class EtapaDiferencias:
-    """Sheet 'Diferencias' (A:S): one row per document awaiting validation (same rows as 'Validación_doc'); A:D
-    values, F 'Tipo', LIVE lookups (G:O; XLOOKUPs into VBRK, Cliente, VBRP, KNVP, 'VBRL (2)', BKPF; no IFERROR)
-    and, as VALUES from ONE rule of 'Agrupadores', the LAST four columns: P Estatus 1 (traffic light), Q Error,
-    R W.A., S Regla. `preparar` mirrors every formula and feeds the rule from the raw lookups (SAP padding off).
-    The dict `evaluar` returns is keyed by the letter of the sheet column each value lands in. On top of the
-    catalog, a Cliente Global / Vendedor 'Observación' whose Destinatario Factura is not 30162136 gets
-    `TEXTO_CAMBIAR_DESTINATARIO` in W.A (see `requiere_cambiar_destinatario`)."""
+    """Builds sheet 'Diferencias' (A:S): one row per pending-validation document.
+    A:D are raw values; G:O are live XLOOKUPs (VBRK/Cliente/VBRP/KNVP/VBRL2/BKPF, no IFERROR);
+    P–S (Estatus 1, Error, W.A., Regla) are written as VALUES from the matching Agrupadores rule.
+    Cliente Global/Vendedor rows with a non-Global Destinatario get TEXTO_CAMBIAR_DESTINATARIO in W.A."""
 
     HOJA = "Diferencias"
     FILA_ENCABEZADO = 2
@@ -3772,10 +3768,9 @@ class EtapaDiferencias:
 
     @classmethod
     def requiere_cambiar_destinatario(cls, observacion, destinatario, regla):
-        """True when `observacion` (column J) is Cliente Global or Vendedor and the Destinatario Factura (already
-        normalized by CatalogoAgrupadores.cliente, or DESCONOCIDO for #N/A) is KNOWN and is not the Global ship-to.
-        A Global RFC (XAXX010101000) always gives 'Cliente Global' in J, so that case needs no second test. Not
-        decided (False): J or the ship-to is #N/A, and the BAMA / OXXO rules (their own ship-to is by design)."""
+        """True when column J is 'Cliente Global' or 'Vendedor' AND the Destinatario (normalized, or DESCONOCIDO
+        for #N/A) is known but is not the Global ship-to address.
+        Returns False for #N/A ship-to or for BAMA/OXXO rules (their ship-to is intentionally different)."""
         if observacion not in cls.OBSERVACIONES_DESTINATARIO_GLOBAL or regla.wa_uuid:
             return False
         if destinatario is CatalogoAgrupadores.DESCONOCIDO:
@@ -4297,10 +4292,9 @@ def consolidar_gallo_monivoi(
 
 
 def calcular_listas_segunda_corrida(ruta_gallo, ruta_vbrl, ruta_fb03=None, callback_status=None):
-    """2nd-run lists WITHOUT a workbook (the main download button, between its 1st and 2nd run): same stages
-    as the consolidation up to preparar_tablas_diferencias, so lists equal the consolidated sheet's #N/A
-    rows. `ruta_fb03` optional
-    (no FB03: only Facturas + warning). Returns EtapaListasSegundaCorrida.resultado."""
+    """Compute 2nd-run lists without writing a workbook (called between 1st and 2nd download runs).
+    Runs the same pipeline stages as full consolidation up to preparar_tablas_diferencias, so the lists
+    match the #N/A rows the final workbook would show. `ruta_fb03` optional (omit → Facturas-only + warning)."""
     status = callback_status or (lambda _mensaje: None)
     status("📄 Leyendo archivo de VBRL...")
     vbrl = Comun.leer_csv(ruta_vbrl)
@@ -4393,7 +4387,7 @@ def consolidar_venta_eiap(ruta_eiap, ruta_output, nombre_salida=None, callback_s
                              fechas_seleccionadas)
 
 
-# Quick test without the GUI:  python Consolidacion.py
+# Quick test without the GUI:  python consolidation.py
 if __name__ == "__main__":
     print("=== Prueba de consolidación (standalone) ===")
     ruta_gallo   = input("Ruta del CSV de Gallo   : ").strip().strip('"')

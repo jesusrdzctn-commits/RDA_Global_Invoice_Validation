@@ -1,15 +1,15 @@
 src/__pycache__/
-src/Input/
-src/Output/
 src/ValidacionFacturaGlobal.spec
 src/build/
 src/dist/
+src/CLAUDE.md
 
 Scripts (raw)/
 
 config.json
 
 Data_Templates/
+Data/
 
 .venv/
 src/Logs/

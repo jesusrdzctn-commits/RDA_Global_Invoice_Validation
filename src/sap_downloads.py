@@ -1095,7 +1095,7 @@ class Monivoi(Descarga):
     TX = "ZLMXCOM_TRN_MONINVOI"
     VKORG = "MX21"                 # sales organization
     VTWEG = "01"                   # distribution channel
-    RFC = "XAXX010101000"          # generic RFC ("público en general")
+    RFC = "XAXX010101000"          # generic RFC ("general public" — anonymous consumer, no VAT ID)
 
     def __init__(self, desde, hasta, carpeta, archivo, sociedad, vkorg, vtweg, rfc, session):
         super().__init__(carpeta, archivo or nombre_archivo_dia_monivoi(hasta), session)
@@ -1653,7 +1653,7 @@ class VBRL(DescargaConLista):
     GRID_LAYOUTS = "wnd[1]/usr/ssubD0500_SUBSCREEN:SAPLSLVC_DIALOG:0501/cntlG51_CONTAINER/shellcont/shell"
     MENU_EXPORTAR_GRID = "wnd[0]/mbar/menu[0]/menu[10]/menu[3]/menu[1]"     # 17-oct-2026 recording
     MENU_EXPORTAR_LISTA = "wnd[0]/mbar/menu[0]/menu[10]/menu[1]/menu[1]"
-    # The consolidation reads VBRL BY POSITION (D invoice, E amount): keep in step with Consolidacion.EtapaVBRL.
+    # The consolidation reads VBRL BY POSITION (D invoice, E amount): keep in step with consolidation.EtapaVBRL.
     MIN_COLUMNAS = 5
     COL_FACTURA = 3
     # Share of column D that must look like an invoice: 'C' + digits, or the bare digits of a billing document.
@@ -1744,7 +1744,7 @@ class VBRL(DescargaConLista):
 class FB03(DescargaConLista):
     """
     FB03 document list for the Gallo documents (Clase C2/C6, Referencia Global; see
-    Consolidacion.leer_documentos_gallo_fb03), as FB03.vbs does. The fiscal year goes from
+    consolidation.leer_documentos_gallo_fb03), as FB03.vbs does. The fiscal year goes from
     the year of DateFrom to the year of DateTo.
     """
     NOMBRE = "FB03_Documentos"
@@ -1831,7 +1831,7 @@ class FB03(DescargaConLista):
 # ======================================================================
 # 2nd run (after the consolidation): VBRP, VBRK, VBRL 2nd run, KNVP, BKPF and KNA1 (ZSE16).
 # Each pasos() follows its recording in Scripts (raw)/; the lists come from the #N/A rows of
-# 'TD.Diferencias_Referencias' (Consolidacion.EtapaListasSegundaCorrida) or, for KNA1 and KNVP,
+# 'TD.Diferencias_Referencias' (consolidation.EtapaListasSegundaCorrida) or, for KNA1 and KNVP,
 # from the 'Solic.' column of this run's VBRK.
 # ======================================================================
 class TablaZSE16(DescargaConLista):
@@ -1948,7 +1948,7 @@ class VBRK(TablaZSE16):
     UNIDAD = ("referencia(s)", "pedida(s)")
     CAMPO = "VBELN"
     LAYOUT = "VAL"                 # given by the user (22-oct-2026); the recording clicks row 4
-    COL_SOLICITANTE_CANDIDATAS = ("Solic.", "Solicitante")      # = Consolidacion.EtapaListasSegundaCorrida
+    COL_SOLICITANTE_CANDIDATAS = ("Solic.", "Solicitante")      # = consolidation.EtapaListasSegundaCorrida
 
     def pasos(self):
         self.preparar()
@@ -2099,7 +2099,7 @@ class KNA1(TablaZSE16):
     CAMPO = "KUNNR"
     LAYOUT = "VAL"                 # given by the user (7-nov-2026); the recording clicks row 13
     COL_CLIENTE_CANDIDATAS = ("Cliente",)
-    # The three columns the 'Cliente' sheet needs (= Consolidacion.EtapaHojasSegundaCorrida.HOJAS['kna1']).
+    # The three columns the 'Cliente' sheet needs (= consolidation.EtapaHojasSegundaCorrida.HOJAS['kna1']).
     COLUMNAS_REQUERIDAS = (
         ("Cliente", COL_CLIENTE_CANDIDATAS),
         ("Nombre 1", ("Nombre 1",)),
@@ -2399,7 +2399,7 @@ def KNA1_ZSE16(documentos, FolderPath=None, FileName=None, session=None, info=No
 
 
 # ======================================================================
-# Quick test without the GUI:  python Descargas_SAP.py
+# Quick test without the GUI:  python sap_downloads.py
 # ======================================================================
 if __name__ == "__main__":
     print("=== Prueba de descarga (standalone) ===")
@@ -2418,7 +2418,7 @@ if __name__ == "__main__":
     if opcion in ("3", "4"):
         # The dates only NAME the files (one name for a day, another for a range) and find
         # the file the documents are read from (Monivoi for VBRL, Gallo for FB03).
-        from Consolidacion import leer_documentos_monivoi, leer_documentos_gallo_fb03
+        from consolidation import leer_documentos_monivoi, leer_documentos_gallo_fb03
         from utils import (
             nombre_archivo_rango,
             nombre_archivo_rango_monivoi,
