@@ -24,8 +24,7 @@ Every day, accountants have to confirm that the sales booked in the ledger match
 | **Codebase** | ~11k lines of Python in 8 modules, Model-View-Controller |
 | **Delivery** | Stand-alone Windows executable, no Python install needed |
 | **Timeline** | June to December 2026 |
-
-<!-- Add measured impact here, e.g. "Manual process: X h/day → automated: Y min" -->
+| **MANUAL PROCESS: 3 hrs/day → AUTOMATED: 20 mins** |
 
 ## Highlights
 
