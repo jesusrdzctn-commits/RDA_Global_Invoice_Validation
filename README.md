@@ -7,8 +7,7 @@
 ![SAP GUI Scripting](https://img.shields.io/badge/SAP%20GUI-Scripting-0FAAFF?logo=sap&logoColor=white)
 ![pandas](https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white)
 ![PyInstaller](https://img.shields.io/badge/packaged%20with-PyInstaller-informational)
-
-<!-- Optional: add a screenshot of the GUI here, e.g. ![GUI](docs/gui.png) -->
+![GUI](src/assets/screenshot_GUI_fac_global.png)
 
 ## Why it exists
 
