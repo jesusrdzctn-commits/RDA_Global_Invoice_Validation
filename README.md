@@ -13,6 +13,8 @@
 
 Every day, accountants have to confirm that the sales booked in the ledger match the invoices stamped with the tax authority. Doing it by hand means running several SAP transactions, copying document lists from one report into the next, and building lookup tables in Excel before the real analysis can even start. This tool automates the whole chain, so the team spends its time on the differences instead of on gathering the data.
 
+> **MANUAL PROCESS: 3 hrs/day → AUTOMATED: 20 mins**
+
 ## At a glance
 
 | | |
@@ -24,7 +26,6 @@ Every day, accountants have to confirm that the sales booked in the ledger match
 | **Codebase** | ~11k lines of Python in 8 modules, Model-View-Controller |
 | **Delivery** | Stand-alone Windows executable, no Python install needed |
 | **Timeline** | June to December 2026 |
-| **MANUAL PROCESS: 3 hrs/day → AUTOMATED: 20 mins** |
 
 ## Highlights
 
