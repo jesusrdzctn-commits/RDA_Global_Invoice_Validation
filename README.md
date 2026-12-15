@@ -124,11 +124,6 @@ For parallel mode, open two extra SAP GUI sessions first (three in total). The t
 python build_exe.py                 # → dist\ValidacionFacturaGlobal\ValidacionFacturaGlobal.exe
 ```
 
-## Roadmap
-
-- Unattended Monday-to-Friday runs through Windows Task Scheduler (the CLI, exit codes, and logs are already in place).
-- A formal automated test suite.
-
 ## Notes
 
 - **Anonymization.** Company codes, G/L account numbers, and SAP layout-variant names shown here are illustrative placeholders. Some in-code identifiers, sheet names, and status messages remain in Spanish, reflecting the tool's original operating environment.
